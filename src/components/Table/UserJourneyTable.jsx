@@ -14,17 +14,9 @@ const row = {
   show: { opacity: 1, y: 0, transition: { duration: 0.22, ease: 'easeOut' } }
 };
 
-const journeyData = Array(8).fill(null).map((_, i) => ({
-  name: `Journey ${i + 1}`,
-  description: 'This is a short description of the user journey',
-  createdBy: 'Vishnu',
-  createdOn: '27/10/2025',
-  updatedBy: 'Ankitha',
-}));
+const UserJourneyTable = ({ data = [], onViewClick }) => {
+  const columns = ['User Journey', 'Description', 'Created By', 'Created On', 'Updated By', 'Action'];
 
-const columns = ['User Journey', 'Description', 'Created By', 'Created On', 'Updated By', 'Action'];
-
-const UserJourneyTable = () => {
   return (
     <motion.div
       className="bg-white border-l border-gray-200 rounded-[2px] overflow-hidden shadow-sm"
@@ -46,9 +38,9 @@ const UserJourneyTable = () => {
         </div>
 
         {/* Rows */}
-        {journeyData.map((item, idx) => (
+        {data.map((item, idx) => (
           <motion.div
-            key={idx}
+            key={item.id || idx}
             variants={row}
             whileHover={{
               backgroundColor: 'rgba(54, 99, 88, 0.05)',
@@ -77,6 +69,10 @@ const UserJourneyTable = () => {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 transition={{ duration: 0.15 }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onViewClick) onViewClick(item);
+                }}
               >
                 View
               </motion.button>

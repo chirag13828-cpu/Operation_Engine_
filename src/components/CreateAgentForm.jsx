@@ -44,7 +44,10 @@ const inputCls =
 
 const COLLAPSE_AT = 80; // px scrolled before stepper morphs
 
-const CreateAgentForm = ({ onBack }) => {
+const CreateAgentForm = ({ onBack, initialMode = 'create', initialData = null }) => {
+  const [mode, setMode] = useState(initialMode);
+  const isReadOnly = mode === 'view';
+
   const [activeStep, setActiveStep] = useState('basic');
   const [agentChannel, setAgentChannel] = useState('');
   const [scrollY, setScrollY] = useState(0);
@@ -75,10 +78,10 @@ const CreateAgentForm = ({ onBack }) => {
 
   // Form State
   const [formData, setFormData] = useState({
-    name: '',
+    name: initialData?.name || '',
     lob: '',
     language: '',
-    description: '',
+    description: initialData?.description || '',
     journey: '',
     stage: '',
     // Email Config
@@ -197,7 +200,7 @@ const CreateAgentForm = ({ onBack }) => {
               transition={{ type: 'spring', stiffness: 140, damping: 22, mass: 1 }}
               className={`${isCollapsed ? 'text-[16px]' : 'text-xl'} font-bold text-gray-700 group-hover:text-gray-900 transition-colors`}
             >
-              Create Agent
+              {isReadOnly ? 'View Agent' : mode === 'edit' ? 'Edit Agent' : 'Create Agent'}
             </motion.h2>
           </motion.div>
 
@@ -244,7 +247,7 @@ const CreateAgentForm = ({ onBack }) => {
       </motion.div>
 
       {/* Form Content - flows naturally, page scrolls */}
-      <motion.div layout="position" className="flex-1 px-2 pt-2 relative flex flex-col">
+      <motion.div layout="position" className="flex-1 px-2 pt-2 relative flex flex-col min-h-[500px]">
         <AnimatePresence mode="wait">
           {activeStep === 'basic' && (
             <motion.div
@@ -263,7 +266,8 @@ const CreateAgentForm = ({ onBack }) => {
                   <input 
                     type="text" 
                     placeholder="Enter agent name" 
-                    className={inputCls} 
+                    className={`${inputCls} ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    disabled={isReadOnly}
                     value={formData.name}
                     onChange={(e) => updateForm('name', e.target.value)}
                   />
@@ -275,6 +279,7 @@ const CreateAgentForm = ({ onBack }) => {
                     options={lobOptions}
                     value={formData.lob}
                     onChange={(val) => updateForm('lob', val)}
+                    disabled={isReadOnly}
                   />
                 </div>
                 <div>
@@ -284,6 +289,7 @@ const CreateAgentForm = ({ onBack }) => {
                     options={langOptions}
                     value={formData.language}
                     onChange={(val) => updateForm('language', val)}
+                    disabled={isReadOnly}
                   />
                 </div>
 
@@ -292,7 +298,8 @@ const CreateAgentForm = ({ onBack }) => {
                   <textarea 
                     placeholder="Add a description" 
                     rows="4" 
-                    className={`${inputCls} resize-none`} 
+                    className={`${inputCls} resize-none ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    disabled={isReadOnly}
                     value={formData.description}
                     onChange={(e) => updateForm('description', e.target.value)}
                   />
@@ -309,6 +316,7 @@ const CreateAgentForm = ({ onBack }) => {
                     ]}
                     value={agentChannel}
                     onChange={setAgentChannel}
+                    disabled={isReadOnly}
                   />
                 </div>
                 <div>
@@ -318,6 +326,7 @@ const CreateAgentForm = ({ onBack }) => {
                     options={journeyOptions}
                     value={formData.journey}
                     onChange={(val) => updateForm('journey', val)}
+                    disabled={isReadOnly}
                   />
                 </div>
                 <div>
@@ -327,6 +336,7 @@ const CreateAgentForm = ({ onBack }) => {
                     options={stageOptions}
                     value={formData.stage}
                     onChange={(val) => updateForm('stage', val)}
+                    disabled={isReadOnly}
                   />
                 </div>
               </div>
@@ -364,11 +374,12 @@ const CreateAgentForm = ({ onBack }) => {
                       placeholder="Select call type"
                       options={[{ value: 'inbound', label: 'Inbound' }]}
                       onChange={() => {}}
+                      disabled={isReadOnly}
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-1.5 text-gray-500">API Key</label>
-                    <input type="text" placeholder="Enter key" className={inputCls} />
+                    <input type="text" placeholder="Enter key" className={`${inputCls} ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`} disabled={isReadOnly} />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-1.5 text-gray-500">Dialer Tpye</label>
@@ -376,6 +387,7 @@ const CreateAgentForm = ({ onBack }) => {
                       placeholder="Choose a dialer"
                       options={[{ value: '1', label: 'Dialer 1' }]}
                       onChange={() => {}}
+                      disabled={isReadOnly}
                     />
                   </div>
                   <div>
@@ -384,6 +396,7 @@ const CreateAgentForm = ({ onBack }) => {
                       placeholder="Select dialer first"
                       options={[]}
                       onChange={() => {}}
+                      disabled={isReadOnly}
                     />
                   </div>
                   <div>
@@ -394,6 +407,7 @@ const CreateAgentForm = ({ onBack }) => {
                           placeholder="Select voice"
                           options={[{ value: '1', label: 'Voice 1' }]}
                           onChange={() => {}}
+                          disabled={isReadOnly}
                         />
                       </div>
                       {/* Audio wave icon */}
@@ -417,6 +431,7 @@ const CreateAgentForm = ({ onBack }) => {
                       options={providerOptions}
                       value={formData.providerType}
                       onChange={(val) => updateForm('providerType', val)}
+                      disabled={isReadOnly}
                     />
                   </div>
 
@@ -429,9 +444,10 @@ const CreateAgentForm = ({ onBack }) => {
                         <input
                           type="email"
                           placeholder="Enter sender email"
-                          className={inputCls}
+                          className={`${inputCls} ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
                           value={formData.senderEmail}
                           onChange={(e) => updateForm('senderEmail', e.target.value)}
+                          disabled={isReadOnly}
                         />
                       </div>
                       <div>
@@ -439,9 +455,10 @@ const CreateAgentForm = ({ onBack }) => {
                         <input
                           type="text"
                           placeholder="smtp.gmail.com"
-                          className={inputCls}
+                          className={`${inputCls} ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
                           value={formData.smtpHost}
                           onChange={(e) => updateForm('smtpHost', e.target.value)}
+                          disabled={isReadOnly}
                         />
                       </div>
                       <div>
@@ -451,6 +468,7 @@ const CreateAgentForm = ({ onBack }) => {
                           options={portOptions}
                           value={formData.smtpPort}
                           onChange={(val) => updateForm('smtpPort', val)}
+                          disabled={isReadOnly}
                         />
                       </div>
                       <div>
@@ -458,9 +476,10 @@ const CreateAgentForm = ({ onBack }) => {
                         <input
                           type="text"
                           placeholder="Enter username"
-                          className={inputCls}
+                          className={`${inputCls} ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
                           value={formData.username}
                           onChange={(e) => updateForm('username', e.target.value)}
+                          disabled={isReadOnly}
                         />
                       </div>
                       <div>
@@ -469,9 +488,10 @@ const CreateAgentForm = ({ onBack }) => {
                           <input
                             type={showPassword ? 'text' : 'password'}
                             placeholder="Enter password"
-                            className={`${inputCls} pr-10`}
+                            className={`${inputCls} pr-10 ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
                             value={formData.password}
                             onChange={(e) => updateForm('password', e.target.value)}
+                            disabled={isReadOnly}
                           />
                           <button
                             type="button"
@@ -496,6 +516,7 @@ const CreateAgentForm = ({ onBack }) => {
                           options={securityOptions}
                           value={formData.imapSecurity}
                           onChange={(val) => updateForm('imapSecurity', val)}
+                          disabled={isReadOnly}
                         />
                       </div>
                       <div>
@@ -503,9 +524,10 @@ const CreateAgentForm = ({ onBack }) => {
                         <input
                           type="text"
                           placeholder="imap.gmail.com"
-                          className={inputCls}
+                          className={`${inputCls} ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
                           value={formData.imapHost}
                           onChange={(e) => updateForm('imapHost', e.target.value)}
+                          disabled={isReadOnly}
                         />
                       </div>
                       <div>
@@ -515,6 +537,7 @@ const CreateAgentForm = ({ onBack }) => {
                           options={portOptions}
                           value={formData.imapPort}
                           onChange={(val) => updateForm('imapPort', val)}
+                          disabled={isReadOnly}
                         />
                       </div>
                     </div>
@@ -533,6 +556,7 @@ const CreateAgentForm = ({ onBack }) => {
                     ]}
                     value={formData.chatPlatform}
                     onChange={(val) => updateForm('chatPlatform', val)}
+                    disabled={isReadOnly}
                   />
                 </div>
               ) : (
@@ -560,14 +584,16 @@ const CreateAgentForm = ({ onBack }) => {
                 >
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg font-bold text-gray-700">Tool Configuration</h3>
-                    <motion.button
-                      onClick={() => setShowToolForm(true)}
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.97 }}
-                      className="bg-[#366358] hover:bg-[#2d5249] text-white px-4 h-8 rounded-md font-semibold text-[13px] shadow-sm transition-colors duration-150"
-                    >
-                      Create Tool
-                    </motion.button>
+                    {!isReadOnly && (
+                      <motion.button
+                        onClick={() => setShowToolForm(true)}
+                        whileHover={{ scale: 1.03 }}
+                        whileTap={{ scale: 0.97 }}
+                        className="bg-[#366358] hover:bg-[#2d5249] text-white px-4 h-8 rounded-md font-semibold text-[13px] shadow-sm transition-colors duration-150"
+                      >
+                        Create Tool
+                      </motion.button>
+                    )}
                   </div>
                   
                   <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
@@ -788,9 +814,11 @@ const CreateAgentForm = ({ onBack }) => {
       {/* Right Side: Setup Form and List */}
               <div className="flex-1">
                 <div className="bg-white border border-gray-100 rounded-xl p-6 shadow-sm">
-                  <h3 className="text-lg font-bold text-gray-700 mb-6">Configure Variables</h3>
-                  
-                  {variableMode === 'input' ? (
+                  {!isReadOnly && (
+                    <>
+                      <h3 className="text-lg font-bold text-gray-700 mb-6">Configure Variables</h3>
+                      
+                      {variableMode === 'input' ? (
                     <motion.div 
                       layout
                       className={`grid ${varForm.type === 'api' || varForm.type === 'derived' ? 'grid-cols-3' : 'grid-cols-2'} gap-x-8 gap-y-6 mb-8`}
@@ -937,11 +965,13 @@ const CreateAgentForm = ({ onBack }) => {
                       Create Variable
                     </button>
                   </div>
+                  </>
+                  )}
 
                   {/* List of Variables */}
                   <div className="border border-gray-100 rounded-lg overflow-hidden">
-                    <div className={`grid ${variableMode === 'input' ? 'grid-cols-[1.5fr_2fr_1fr_1fr]' : 'grid-cols-[1.5fr_1.5fr_1fr_1fr]'} bg-gray-50/50 h-8 border-b border-gray-100`}>
-                      {(variableMode === 'input' ? ['Variable', 'Description', 'Type', ''] : ['Variable', 'Purpose', 'Type', '']).map((col) => (
+                    <div className={`grid ${variableMode === 'input' ? (!isReadOnly ? 'grid-cols-[1.5fr_2fr_1fr_1fr]' : 'grid-cols-[1.5fr_2fr_1fr]') : (!isReadOnly ? 'grid-cols-[1.5fr_1.5fr_1fr_1fr]' : 'grid-cols-[1.5fr_1.5fr_1fr]')} bg-gray-50/50 h-8 border-b border-gray-100`}>
+                      {(variableMode === 'input' ? (!isReadOnly ? ['Variable', 'Description', 'Type', ''] : ['Variable', 'Description', 'Type']) : (!isReadOnly ? ['Variable', 'Purpose', 'Type', ''] : ['Variable', 'Purpose', 'Type'])).map((col) => (
                         <div key={col} className="px-3 flex items-center text-[11px] font-bold text-gray-400 border-r border-gray-100 last:border-r-0">
                           {col}
                         </div>
@@ -949,7 +979,7 @@ const CreateAgentForm = ({ onBack }) => {
                     </div>
                     <div>
                       {variables.map((v) => (
-                        <div key={v.id} className={`grid ${variableMode === 'input' ? 'grid-cols-[1.5fr_2fr_1fr_1fr]' : 'grid-cols-[1.5fr_1.5fr_1fr_1fr]'} h-11 border-b border-gray-100 last:border-b-0 group`}>
+                        <div key={v.id} className={`grid ${variableMode === 'input' ? (!isReadOnly ? 'grid-cols-[1.5fr_2fr_1fr_1fr]' : 'grid-cols-[1.5fr_2fr_1fr]') : (!isReadOnly ? 'grid-cols-[1.5fr_1.5fr_1fr_1fr]' : 'grid-cols-[1.5fr_1.5fr_1fr]')} h-11 border-b border-gray-100 last:border-b-0 group`}>
                           <div className="px-3 flex items-center border-r border-gray-100 text-[13px] font-bold text-[#1A1A1A] border-l-4 border-[#366358]">
                             {v.name}
                           </div>
@@ -959,14 +989,16 @@ const CreateAgentForm = ({ onBack }) => {
                           <div className="px-3 flex items-center border-r border-gray-100 text-[13px] font-bold text-gray-500">
                             {variableMode === 'input' ? v.type : 'Extracted'}
                           </div>
-                          <div className="px-3 flex items-center justify-center gap-2">
-                             <button className="p-1 rounded hover:bg-gray-100 text-gray-300 hover:text-gray-600 transition-colors border border-gray-100">
-                               <Wrench size={14} />
-                             </button>
-                             <button className="p-1 rounded hover:bg-red-50 text-red-200 hover:text-red-500 transition-colors border border-red-100">
-                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
-                             </button>
-                          </div>
+                          {!isReadOnly && (
+                            <div className="px-3 flex items-center justify-center gap-2">
+                               <button className="p-1 rounded hover:bg-gray-100 text-gray-300 hover:text-gray-600 transition-colors border border-gray-100">
+                                 <Wrench size={14} />
+                               </button>
+                               <button className="p-1 rounded hover:bg-red-50 text-red-200 hover:text-red-500 transition-colors border border-red-100">
+                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                               </button>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -989,14 +1021,16 @@ const CreateAgentForm = ({ onBack }) => {
                 >
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg font-bold text-gray-700">SOP Configuration</h3>
-                    <motion.button
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => setSopMode('create')}
-                      className="bg-[#366358] hover:bg-[#2d5249] text-white px-4 h-8 rounded-md font-bold text-[13px] shadow-sm transition-colors duration-200"
-                    >
-                      Create SOP
-                    </motion.button>
+                    {!isReadOnly && (
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => setSopMode('create')}
+                        className="bg-[#366358] hover:bg-[#2d5249] text-white px-4 h-8 rounded-md font-bold text-[13px] shadow-sm transition-colors duration-200"
+                      >
+                        Create SOP
+                      </motion.button>
+                    )}
                   </div>
 
                   <div className="bg-white border border-gray-100 rounded-lg overflow-hidden shadow-sm">
@@ -1017,9 +1051,10 @@ const CreateAgentForm = ({ onBack }) => {
                           <div className="flex items-center justify-center border-r border-gray-100">
                             <input 
                               type="checkbox" 
-                              className="w-4 h-4 rounded border-gray-300 accent-[#366358] cursor-pointer" 
+                              className={`w-4 h-4 rounded border-gray-300 accent-[#366358] ${isReadOnly ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                               checked={sop.checked}
-                              onChange={() => handleToggleSop(sop.id)}
+                              onChange={() => !isReadOnly && handleToggleSop(sop.id)}
+                              disabled={isReadOnly}
                             />
                           </div>
                           <div className="px-3 flex items-center border-r border-gray-100 text-[#1A1A1A] font-medium text-[13px] truncate">
@@ -1247,7 +1282,8 @@ const CreateAgentForm = ({ onBack }) => {
                   <input 
                     type="text" 
                     placeholder="Set minimum confidence score" 
-                    className={inputCls}
+                    className={`${inputCls} ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    disabled={isReadOnly}
                   />
                 </div>
                 <div>
@@ -1259,6 +1295,7 @@ const CreateAgentForm = ({ onBack }) => {
                       { value: 'forward', label: 'Forward Communication' },
                       { value: 'backward', label: 'Backward Communication' },
                     ]}
+                    disabled={isReadOnly}
                   />
                 </div>
                 <div>
@@ -1270,6 +1307,7 @@ const CreateAgentForm = ({ onBack }) => {
                       { value: 'outbound', label: 'Outbound' },
                       { value: 'both', label: 'Both' },
                     ]}
+                    disabled={isReadOnly}
                   />
                 </div>
               </div>
@@ -1285,31 +1323,50 @@ const CreateAgentForm = ({ onBack }) => {
           whileHover={{ y: -1 }}
           whileTap={{ scale: 0.98 }}
           className="px-4 h-9 rounded-md border border-gray-200 text-[#1A1A1A] font-semibold text-[13px] hover:bg-gray-50 transition-colors shadow-sm bg-white"
-          onClick={onBack}
+          onClick={() => {
+            if (mode === 'edit') setMode('view');
+            else onBack();
+          }}
         >
-          Cancel
+          {mode === 'edit' ? 'Cancel' : 'Back'}
         </motion.button>
         
         <div className="flex gap-4">
-          <motion.button
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => showToast('Agent configuration saved')}
-            className="px-4 h-8 rounded-md border border-primary-600 text-primary-700 font-semibold text-[13px] hover:bg-primary-50 transition-colors duration-150 flex items-center justify-center bg-white"
-          >
-            Save
-          </motion.button>
-          <motion.button
-            whileHover={isFormValid() ? { y: -1 } : {}}
-            whileTap={isFormValid() ? { scale: 0.98 } : {}}
-            disabled={!isFormValid()}
-            onClick={() => showToast('Agent created successfully')}
-            className={`px-4 h-8 rounded-md bg-primary-700 text-white font-semibold text-[13px] shadow-sm transition-colors duration-150 flex items-center justify-center ${
-              isFormValid() ? 'hover:bg-primary-800' : 'opacity-50 cursor-not-allowed'
-            }`}
-          >
-            Create Agent
-          </motion.button>
+          {isReadOnly ? (
+            <motion.button
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setMode('edit')}
+              className="px-8 h-8 rounded-md bg-primary-700 hover:bg-primary-800 text-white font-semibold text-[13px] shadow-sm transition-colors duration-150 flex items-center justify-center"
+            >
+              Edit
+            </motion.button>
+          ) : (
+            <>
+              <motion.button
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => showToast('Agent configuration saved')}
+                className="px-4 h-8 rounded-md border border-primary-600 text-primary-700 font-semibold text-[13px] hover:bg-primary-50 transition-colors duration-150 flex items-center justify-center bg-white"
+              >
+                Save
+              </motion.button>
+              <motion.button
+                whileHover={isFormValid() ? { y: -1 } : {}}
+                whileTap={isFormValid() ? { scale: 0.98 } : {}}
+                disabled={!isFormValid()}
+                onClick={() => {
+                  showToast(mode === 'edit' ? 'Changes saved successfully' : 'Agent created successfully');
+                  if (mode === 'edit') setMode('view');
+                }}
+                className={`px-4 h-8 rounded-md bg-primary-700 text-white font-semibold text-[13px] shadow-sm transition-colors duration-150 flex items-center justify-center ${
+                  isFormValid() ? 'hover:bg-primary-800' : 'opacity-50 cursor-not-allowed'
+                }`}
+              >
+                {mode === 'edit' ? 'Save Changes' : 'Create Agent'}
+              </motion.button>
+            </>
+          )}
         </div>
       </div>
     </div>

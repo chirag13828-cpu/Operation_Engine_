@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import Pagination from './Pagination';
 
-const AgentPage = ({ onCreateClick }) => {
+const AgentPage = ({ onCreateClick, onViewClick }) => {
   const data = Array(8).fill({
     name: 'Agent 1',
     business: 'Business 1',
@@ -104,7 +104,7 @@ const AgentPage = ({ onCreateClick }) => {
                   transition={{ duration: 0.15 }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    // view logic
+                    if (onViewClick) onViewClick(row);
                   }}
                 >
                   View

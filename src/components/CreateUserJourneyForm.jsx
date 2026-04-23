@@ -18,8 +18,17 @@ const inputCls =
 
 const labelCls = 'text-sm font-semibold mb-1.5 text-gray-500';
 
+const ReadOnlyField = ({ label, value, isTextArea = false }) => (
+  <motion.div layout className="space-y-1.5 flex-1">
+    {label && <label className="text-sm font-semibold text-gray-500">{label}</label>}
+    <div className={`w-full px-3 py-2 rounded-lg bg-gray-200 text-sm font-semibold text-gray-700 ${isTextArea ? 'min-h-[70px] items-start' : 'min-h-[38px] items-center'} flex`}>
+      {value || '-'}
+    </div>
+  </motion.div>
+);
+
 // ─── Reusable list-editor (used by both Stage and Disposition steps) ────────
-const ListEditor = ({ title, namePlaceholder, nameKey, descKey, items, setItems }) => {
+const ListEditor = ({ title, namePlaceholder, nameKey, descKey, items, setItems, isReadOnly }) => {
   const update = (idx, field, val) =>
     setItems(prev => prev.map((it, i) => (i === idx ? { ...it, [field]: val } : it)));
 
@@ -33,10 +42,10 @@ const ListEditor = ({ title, namePlaceholder, nameKey, descKey, items, setItems 
       <h3 className="text-lg font-bold text-gray-700 mb-5">{title}</h3>
 
       {/* Column headers */}
-      <div className="grid grid-cols-[220px_1fr_76px] gap-3 mb-2 pl-4">
+      <div className={`grid ${isReadOnly ? 'grid-cols-[220px_1fr]' : 'grid-cols-[220px_1fr_76px]'} gap-3 mb-2 pl-4`}>
         <span className={labelCls}>{namePlaceholder.replace('Enter ', '').replace(' name', ' Name')}</span>
         <span className={labelCls}>Description</span>
-        <span />
+        {!isReadOnly && <span />}
       </div>
 
       {/* Rows */}
@@ -44,7 +53,8 @@ const ListEditor = ({ title, namePlaceholder, nameKey, descKey, items, setItems 
         <AnimatePresence mode="popLayout">
           {items.map((item, idx) => {
             const hasContent = item[nameKey].trim() !== '' || item[descKey].trim() !== '';
-            
+            if (isReadOnly && !hasContent) return null; // Hide empty rows in view mode
+
             return (
               <motion.div
                 key={idx}
@@ -53,46 +63,55 @@ const ListEditor = ({ title, namePlaceholder, nameKey, descKey, items, setItems 
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, x: -20, scale: 0.97 }}
                 transition={{ duration: 0.2, ease: 'easeOut' }}
-                className={`grid grid-cols-[220px_1fr_76px] gap-3 items-center pl-3 ${
-                  hasContent ? 'border-l-[3px] border-primary-500' : 'pl-[15px]'
+                className={`grid ${isReadOnly ? 'grid-cols-[220px_1fr]' : 'grid-cols-[220px_1fr_76px]'} gap-3 items-center pl-3 ${
+                  hasContent && !isReadOnly ? 'border-l-[3px] border-primary-500' : 'pl-[15px]'
                 }`}
               >
-                <input
-                  value={item[nameKey]}
-                  onChange={e => update(idx, nameKey, e.target.value)}
-                  placeholder={namePlaceholder}
-                  className={inputCls}
-                />
-                <input
-                  value={item[descKey]}
-                  onChange={e => update(idx, descKey, e.target.value)}
-                  placeholder="Enter description"
-                  className={inputCls}
-                />
-                <div className="flex gap-1.5 justify-end">
-                  <motion.button
-                    onClick={() => remove(idx)}
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.93 }}
-                    transition={{ duration: 0.15 }}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg border border-red-200 text-red-500 hover:bg-red-50 transition-colors duration-150"
-                    aria-label="Delete row"
-                  >
-                    <Trash2 size={13} />
-                  </motion.button>
-                  {idx === items.length - 1 && (
-                    <motion.button
-                      onClick={add}
-                      whileHover={{ scale: 1.08 }}
-                      whileTap={{ scale: 0.93 }}
-                      transition={{ duration: 0.15 }}
-                      className="w-8 h-8 flex items-center justify-center rounded-lg border border-primary-500 text-primary-600 hover:bg-primary-50 transition-colors duration-150"
-                      aria-label="Add row"
-                    >
-                      <Plus size={13} />
-                    </motion.button>
-                  )}
-                </div>
+                {isReadOnly ? (
+                  <>
+                    <ReadOnlyField value={item[nameKey]} />
+                    <ReadOnlyField value={item[descKey]} />
+                  </>
+                ) : (
+                  <>
+                    <input
+                      value={item[nameKey]}
+                      onChange={e => update(idx, nameKey, e.target.value)}
+                      placeholder={namePlaceholder}
+                      className={inputCls}
+                    />
+                    <input
+                      value={item[descKey]}
+                      onChange={e => update(idx, descKey, e.target.value)}
+                      placeholder="Enter description"
+                      className={inputCls}
+                    />
+                    <div className="flex gap-1.5 justify-end">
+                      <motion.button
+                        onClick={() => remove(idx)}
+                        whileHover={{ scale: 1.08 }}
+                        whileTap={{ scale: 0.93 }}
+                        transition={{ duration: 0.15 }}
+                        className="w-8 h-8 flex items-center justify-center rounded-lg border border-red-200 text-red-500 hover:bg-red-50 transition-colors duration-150"
+                        aria-label="Delete row"
+                      >
+                        <Trash2 size={13} />
+                      </motion.button>
+                      {idx === items.length - 1 && (
+                        <motion.button
+                          onClick={add}
+                          whileHover={{ scale: 1.08 }}
+                          whileTap={{ scale: 0.93 }}
+                          transition={{ duration: 0.15 }}
+                          className="w-8 h-8 flex items-center justify-center rounded-lg border border-primary-500 text-primary-600 hover:bg-primary-50 transition-colors duration-150"
+                          aria-label="Add row"
+                        >
+                          <Plus size={13} />
+                        </motion.button>
+                      )}
+                    </div>
+                  </>
+                )}
               </motion.div>
             );
           })}
@@ -103,40 +122,51 @@ const ListEditor = ({ title, namePlaceholder, nameKey, descKey, items, setItems 
 };
 
 // ─── Journey Details step ──────────────────────────────────────────────────
-const JourneyDetailsStep = ({ purpose, setPurpose, description, setDescription }) => {
+const JourneyDetailsStep = ({ purpose, setPurpose, description, setDescription, isReadOnly }) => {
   return (
-    <div className="mb-4 space-y-2.5 pt-0">
+    <div className="mb-4 space-y-4 pt-0">
       <h3 className="text-lg font-bold text-gray-700">Configure Journey</h3>
 
-      {/* Purpose — constrained width */}
-      <div className="max-w-[540px]">
-        <label className={labelCls}>Purpose</label>
-        <input
-          type="text"
-          value={purpose}
-          onChange={e => setPurpose(e.target.value)}
-          placeholder="Add the journey's purpose"
-          className={inputCls}
-        />
-      </div>
+      {isReadOnly ? (
+        <div className="space-y-4">
+          <div className="max-w-[540px]">
+            <ReadOnlyField label="Purpose" value={purpose} />
+          </div>
+          <ReadOnlyField label="Description" value={description} isTextArea />
+        </div>
+      ) : (
+        <>
+          {/* Purpose — constrained width */}
+          <div className="max-w-[540px]">
+            <label className={labelCls}>Purpose</label>
+            <input
+              type="text"
+              value={purpose}
+              onChange={e => setPurpose(e.target.value)}
+              placeholder="Add the journey's purpose"
+              className={inputCls}
+            />
+          </div>
 
-      {/* Description — full available width */}
-      <div>
-        <label className={labelCls}>Description</label>
-        <textarea
-          value={description}
-          onChange={e => setDescription(e.target.value)}
-          placeholder="Add a description"
-          rows={2}
-          className={`${inputCls} resize-none`}
-        />
-      </div>
+          {/* Description — full available width */}
+          <div>
+            <label className={labelCls}>Description</label>
+            <textarea
+              value={description}
+              onChange={e => setDescription(e.target.value)}
+              placeholder="Add a description"
+              rows={2}
+              className={`${inputCls} resize-none`}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 };
 
 // ─── Stage Details step ────────────────────────────────────────────────────
-const StageDetailsStep = ({ stages, setStages }) => (
+const StageDetailsStep = ({ stages, setStages, isReadOnly }) => (
   <ListEditor
     title="Configure Stage"
     namePlaceholder="Enter stage name"
@@ -144,11 +174,12 @@ const StageDetailsStep = ({ stages, setStages }) => (
     descKey="description"
     items={stages}
     setItems={setStages}
+    isReadOnly={isReadOnly}
   />
 );
 
 // ─── Disposition step ──────────────────────────────────────────────────────
-const DispositionStep = ({ dispositions, setDispositions }) => (
+const DispositionStep = ({ dispositions, setDispositions, isReadOnly }) => (
   <ListEditor
     title="Configure Disposition"
     namePlaceholder="Enter disposition name"
@@ -156,6 +187,7 @@ const DispositionStep = ({ dispositions, setDispositions }) => (
     descKey="description"
     items={dispositions}
     setItems={setDispositions}
+    isReadOnly={isReadOnly}
   />
 );
 
@@ -199,40 +231,51 @@ const StepCard = ({ step, isActive, onClick }) => (
 );
 
 // ─── Main form ─────────────────────────────────────────────────────────────
-const CreateUserJourneyForm = ({ onBack }) => {
+const CreateUserJourneyForm = ({ onBack, onCreate, onUpdate, showToast, initialMode = 'create', initialData = null }) => {
+  const [mode, setMode] = useState(initialMode);
+  const isReadOnly = mode === 'view';
+
   const [activeStep, setActiveStep] = useState('journey');
   const [prevStep,   setPrevStep]   = useState('journey');
 
-  // Lifted state for validation
-  const [purpose, setPurpose] = useState('');
-  const [description, setDescription] = useState('');
-  const [stages, setStages] = useState([
-    {
-      name: 'Stage_1',
-      description: 'This stage is being described here so that others can easily understand at a glance',
-    },
+  // Lifted state
+  const [purpose, setPurpose] = useState(initialData?.name || '');
+  const [description, setDescription] = useState(initialData?.description || '');
+  const [stages, setStages] = useState(initialData?.stages || [
+    { name: 'Stage_1', description: 'Describe this stage for clarity.' },
     { name: '', description: '' },
   ]);
-  const [dispositions, setDispositions] = useState([
-    {
-      name: 'Disposition_1',
-      description: 'This disposition is being described here so that others can easily understand',
-    },
+  const [dispositions, setDispositions] = useState(initialData?.dispositions || [
+    { name: 'Disposition_1', description: 'Describe this disposition.' },
     { name: '', description: '' },
   ]);
-
-  const handleStepClick = (id) => {
-    if (id === activeStep) return;
-    setPrevStep(activeStep);
-    setActiveStep(id);
-  };
 
   const dir = stepOrder.indexOf(activeStep) > stepOrder.indexOf(prevStep) ? 1 : -1;
 
-  // Validation: Check if there's purpose, desc, at least 1 valid stage, at least 1 valid disposition.
-  const hasValidStages = stages.some(s => s.name.trim() !== '' || s.description.trim() !== '');
-  const hasValidDispositions = dispositions.some(d => d.name.trim() !== '' || d.description.trim() !== '');
+  // Stricter Validation: 
+  // 1. Purpose & Desc filled
+  // 2. At least one stage has BOTH name and description
+  // 3. At least one disposition has BOTH name and description
+  const hasValidStages = stages.some(s => s.name.trim() !== '' && s.description.trim() !== '');
+  const hasValidDispositions = dispositions.some(d => d.name.trim() !== '' && d.description.trim() !== '');
   const isValid = purpose.trim() !== '' && description.trim() !== '' && hasValidStages && hasValidDispositions;
+
+  const handleAction = () => {
+    const formData = {
+      id: initialData?.id || null,
+      name: purpose,
+      description,
+      stages,
+      dispositions
+    };
+
+    if (mode === 'create') {
+      onCreate(formData);
+    } else if (mode === 'edit') {
+      onUpdate(formData);
+      setMode('view');
+    }
+  };
 
   return (
     <motion.div
@@ -253,7 +296,7 @@ const CreateUserJourneyForm = ({ onBack }) => {
         >
           <ChevronLeft size={20} className="text-gray-500 group-hover:text-gray-700 transition-colors" />
           <h2 className="text-xl font-bold text-gray-700 group-hover:text-gray-900 transition-colors">
-            Create User Journey
+            {isReadOnly ? purpose : mode === 'edit' ? 'Edit User Journey' : 'Create User Journey'}
           </h2>
         </motion.div>
 
@@ -267,7 +310,10 @@ const CreateUserJourneyForm = ({ onBack }) => {
                 key={step.id}
                 step={step}
                 isActive={activeStep === step.id}
-                onClick={() => setActiveStep(step.id)}
+                onClick={() => {
+                  setPrevStep(activeStep);
+                  setActiveStep(step.id);
+                }}
               />
             ))}
           </div>
@@ -287,13 +333,14 @@ const CreateUserJourneyForm = ({ onBack }) => {
               <JourneyDetailsStep 
                 purpose={purpose} setPurpose={setPurpose}
                 description={description} setDescription={setDescription} 
+                isReadOnly={isReadOnly}
               />
             )}
             {activeStep === 'stage' && (
-              <StageDetailsStep stages={stages} setStages={setStages} />
+              <StageDetailsStep stages={stages} setStages={setStages} isReadOnly={isReadOnly} />
             )}
             {activeStep === 'disposition' && (
-              <DispositionStep dispositions={dispositions} setDispositions={setDispositions} />
+              <DispositionStep dispositions={dispositions} setDispositions={setDispositions} isReadOnly={isReadOnly} />
             )}
           </motion.div>
         </AnimatePresence>
@@ -303,37 +350,56 @@ const CreateUserJourneyForm = ({ onBack }) => {
       <div className="flex-shrink-0 border-t border-gray-200 pt-6 pb-2">
         <div className="flex items-center justify-between">
           <motion.button
-            onClick={onBack}
+            onClick={() => {
+              if (mode === 'edit') setMode('view');
+              else onBack();
+            }}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.15 }}
             className="px-8 py-2.5 rounded-lg border border-gray-300 text-gray-600 font-semibold text-sm hover:bg-gray-50 transition-colors duration-150"
           >
-            Cancel
+            {mode === 'edit' ? 'Cancel' : 'Back'}
           </motion.button>
 
           <div className="flex gap-3">
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              transition={{ duration: 0.15 }}
-              className="px-8 py-2.5 rounded-lg border border-gray-300 text-gray-600 font-semibold text-sm hover:bg-gray-50 transition-colors duration-150"
-            >
-              Save
-            </motion.button>
-            <motion.button
-              disabled={!isValid}
-              whileHover={isValid ? { scale: 1.02 } : {}}
-              whileTap={isValid ? { scale: 0.98 } : {}}
-              transition={{ duration: 0.15 }}
-              className={`px-8 py-2.5 rounded-lg font-semibold text-sm shadow-sm transition-colors duration-150 ${
-                isValid 
-                  ? 'bg-primary-700 hover:bg-primary-800 text-white cursor-pointer' 
-                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-              }`}
-            >
-              Create Journey
-            </motion.button>
+            {isReadOnly ? (
+              <motion.button
+                type="button"
+                onClick={() => setMode('edit')}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.15 }}
+                className="px-10 py-2.5 rounded-lg bg-primary-700 text-white font-bold text-sm hover:bg-primary-800 shadow-sm transition-colors duration-150"
+              >
+                Edit
+              </motion.button>
+            ) : (
+              <>
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.15 }}
+                  className="px-8 py-2.5 rounded-lg border border-gray-300 text-gray-600 font-semibold text-sm hover:bg-gray-50 transition-colors duration-150"
+                >
+                  Save
+                </motion.button>
+                <motion.button
+                  disabled={!isValid}
+                  onClick={handleAction}
+                  whileHover={isValid ? { scale: 1.02 } : {}}
+                  whileTap={isValid ? { scale: 0.98 } : {}}
+                  transition={{ duration: 0.15 }}
+                  className={`px-8 py-2.5 rounded-lg font-semibold text-sm shadow-sm transition-colors duration-150 ${
+                    isValid 
+                      ? 'bg-primary-700 hover:bg-primary-800 text-white cursor-pointer' 
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
+                  {mode === 'edit' ? 'Save Changes' : 'Create Journey'}
+                </motion.button>
+              </>
+            )}
           </div>
         </div>
       </div>

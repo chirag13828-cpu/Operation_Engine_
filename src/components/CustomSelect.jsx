@@ -7,7 +7,7 @@ const SEARCH_H = 52;   // approx height of the search bar section
 const MAX_LIST = 200;  // maximum height of the options list
 const MIN_LIST = 80;   // minimum usable height
 
-const CustomSelect = ({ placeholder, options = [], value, onChange, className = '' }) => {
+const CustomSelect = ({ placeholder, options = [], value, onChange, className = '', disabled = false }) => {
   const [isOpen,    setIsOpen]    = useState(false);
   const [search,    setSearch]    = useState('');
   const [panelCfg,  setPanelCfg]  = useState(null);
@@ -79,6 +79,7 @@ const CustomSelect = ({ placeholder, options = [], value, onChange, className = 
 
   /* ── Open / toggle ───────────────────────────────────────────────────── */
   const handleOpen = () => {
+    if (disabled) return;
     if (!isOpen) {
       setPanelCfg(computeConfig());
       setIsOpen(true);
@@ -181,12 +182,14 @@ const CustomSelect = ({ placeholder, options = [], value, onChange, className = 
         ref={triggerRef}
         type="button"
         onClick={handleOpen}
-        className={`w-full px-4 py-2 rounded-lg border text-sm flex items-center justify-between gap-2 transition-all duration-150 bg-white
-          ${isOpen
+        disabled={disabled}
+        className={`w-full px-4 py-2 rounded-lg border text-sm flex items-center justify-between gap-2 transition-all duration-150
+          ${disabled ? 'bg-gray-50/50 cursor-not-allowed text-gray-400' : 'bg-white'}
+          ${!disabled && isOpen
             ? 'border-[#366358] ring-1 ring-[#366358]'
-            : 'border-gray-200 hover:border-gray-300'
+            : !disabled ? 'border-gray-200 hover:border-gray-300' : 'border-gray-200'
           }
-          ${selected ? 'text-gray-800' : 'text-gray-400'}
+          ${(!disabled && selected) ? 'text-gray-800' : 'text-gray-400'}
         `}
         style={{ minHeight: '38px' }}
       >

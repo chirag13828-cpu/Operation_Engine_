@@ -1,5 +1,4 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const LogoIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -8,28 +7,21 @@ const LogoIcon = () => (
   </svg>
 );
 
-const LoBTable = () => {
-  const data = Array(8).fill({
-    name: 'Lob 1',
-    business: 'Business 1',
-    email: 'satyanarayanpanda1@fivesdigital.com',
-    phone: '1234567890',
-    location: 'Location1',
-  });
-
+const LoBTable = ({ data = [], onViewClick }) => {
   const columns = ['LoB Name', 'Business', 'Email', 'Phone', 'Location', 'Logo', 'Action'];
 
   const container = {
     hidden: { opacity: 0 },
     show: {
       opacity: 1,
-      transition: { staggerChildren: 0.07 }
+      transition: { staggerChildren: 0.06 }
     }
   };
 
   const item = {
-    hidden: { opacity: 0, y: 12 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.25, ease: 'easeOut' } }
+    hidden: { opacity: 0, y: 10 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.22, ease: 'easeOut' } },
+    exit: { opacity: 0, y: -10, transition: { duration: 0.15 } }
   };
 
   return (
@@ -41,13 +33,13 @@ const LoBTable = () => {
     >
       <div className="flex flex-col">
         {/* Header Row */}
-        <div className="grid grid-cols-[1.5fr_1fr_1.7fr_1fr_1fr_0.8fr_0.8fr] bg-gray-50 h-8">
+        <div className="grid grid-cols-[1.5fr_1fr_1.7fr_1fr_1fr_0.8fr_0.8fr] bg-gray-50 h-8 font-semibold">
           {columns.map((col) => {
             const isCentered = col === 'Logo' || col === 'Action';
             return (
               <div
                 key={col}
-                className={`px-3 border-r border-b border-gray-100 text-[#1A1A1A] font-semibold text-[12px] uppercase tracking-[0.04em] flex items-center ${isCentered ? 'justify-center' : ''}`}
+                className={`px-3 border-r border-b border-gray-100 text-[#1A1A1A] text-[12px] uppercase tracking-[0.04em] flex items-center ${isCentered ? 'justify-center' : ''}`}
               >
                 {col}
               </div>
@@ -58,7 +50,7 @@ const LoBTable = () => {
         {/* Rows */}
         {data.map((row, idx) => (
           <motion.div
-            key={idx}
+            key={row.id || idx}
             variants={item}
             whileHover={{
               backgroundColor: 'rgba(54, 99, 88, 0.05)',
@@ -92,6 +84,10 @@ const LoBTable = () => {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 transition={{ duration: 0.15 }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onViewClick) onViewClick(row);
+                }}
               >
                 View
               </motion.button>

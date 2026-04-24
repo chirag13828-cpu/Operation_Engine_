@@ -42,6 +42,15 @@ const inputCls =
   'placeholder:text-gray-300 focus:outline-none focus:border-primary-500 ' +
   'focus:ring-1 focus:ring-primary-500 transition-all duration-150 bg-white/50';
 
+const ReadOnlyField = ({ label, value, isTextArea = false }) => (
+  <div className="space-y-1.5 flex-1">
+    {label && <label className="text-sm font-semibold text-gray-500">{label}</label>}
+    <div className={`w-full px-3 py-2 rounded-lg bg-gray-200 text-sm font-semibold text-gray-700 ${isTextArea ? 'min-h-[110px] items-start' : 'min-h-[38px] items-center'} flex`}>
+      {value || '-'}
+    </div>
+  </div>
+);
+
 const COLLAPSE_AT = 80; // px scrolled before stepper morphs
 
 const CreateAgentForm = ({ onBack, initialMode = 'create', initialData = null }) => {
@@ -97,7 +106,7 @@ const CreateAgentForm = ({ onBack, initialMode = 'create', initialData = null })
     // Chat Config
     chatPlatform: '',
   });
-  const [showToolForm, setShowToolForm] = useState(false);
+  const [toolView, setToolView] = useState({ type: 'list', data: null });
   const [toolData, setToolData] = useState({
     name: '',
     configName: '',
@@ -106,6 +115,19 @@ const CreateAgentForm = ({ onBack, initialMode = 'create', initialData = null })
     type: '',
     status: '',
   });
+
+  const [toolsList, setToolsList] = useState(Array(6).fill(null).map((_, i) => ({
+    id: i + 1,
+    name: `Tool_Name_${i + 1}`,
+    configName: `Config_${i + 1}`,
+    modelName: `Model_${i + 1}`,
+    type: i % 2 === 0 ? 'api' : 'code',
+    status: 'active',
+    description: 'Highly sophisticated tool configuration for agent optimization.',
+    createdBy: 'Ankitha',
+    createdOn: Date.now(),
+    updatedBy: 'Vishnu'
+  })));
 
   const [variableMode, setVariableMode] = useState('input');
   const [varForm, setVarForm] = useState({ type: '', name: '' });
@@ -573,7 +595,7 @@ const CreateAgentForm = ({ onBack, initialMode = 'create', initialData = null })
 
           {activeStep === 'tools' && (
             <AnimatePresence mode="wait">
-              {!showToolForm ? (
+              {toolView.type === 'list' ? (
                 <motion.div
                   key="tools-config-list"
                   initial={{ opacity: 0, x: 20 }}
@@ -586,7 +608,10 @@ const CreateAgentForm = ({ onBack, initialMode = 'create', initialData = null })
                     <h3 className="text-lg font-bold text-gray-700">Tool Configuration</h3>
                     {!isReadOnly && (
                       <motion.button
-                        onClick={() => setShowToolForm(true)}
+                        onClick={() => {
+                          setToolData({ name: '', configName: '', modelName: '', description: '', type: '', status: '' });
+                          setToolView({ type: 'create', data: null });
+                        }}
                         whileHover={{ scale: 1.03 }}
                         whileTap={{ scale: 0.97 }}
                         className="bg-[#366358] hover:bg-[#2d5249] text-white px-4 h-8 rounded-md font-semibold text-[13px] shadow-sm transition-colors duration-150"
@@ -612,9 +637,9 @@ const CreateAgentForm = ({ onBack, initialMode = 'create', initialData = null })
 
                       {/* Rows Container */}
                       <div>
-                        {Array(8).fill(null).map((_, idx) => (
+                        {toolsList.map((tool, idx) => (
                           <motion.div
-                            key={idx}
+                            key={tool.id}
                             whileHover={{
                               backgroundColor: 'rgba(54, 99, 88, 0.05)',
                               transition: { duration: 0.15, ease: 'easeOut' }
@@ -622,22 +647,22 @@ const CreateAgentForm = ({ onBack, initialMode = 'create', initialData = null })
                             className="grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_1fr_0.8fr] group h-9"
                           >
                             <div className="px-3 border-r border-b border-gray-100 text-[#1A1A1A] font-medium text-[13px] truncate flex items-center">
-                              Tool_Name_{idx + 1}
+                              {tool.name}
                             </div>
                             <div className="px-3 border-r border-b border-gray-100 text-[#666] font-normal text-[13px] truncate flex items-center">
-                              Type {idx + 1}
+                              {tool.type.toUpperCase()}
                             </div>
-                            <div className="px-3 border-r border-b border-gray-100 text-[11px] text-[#999] font-medium flex items-center tracking-wider uppercase">
-                              ACTIVE
-                            </div>
-                            <div className="px-3 border-r border-b border-gray-100 text-[#666] font-normal text-[13px] flex items-center">
-                              Ankitha
+                            <div className="px-3 border-r border-b border-gray-100 text-[11px] text-primary-700 font-bold flex items-center tracking-wider uppercase">
+                              {tool.status}
                             </div>
                             <div className="px-3 border-r border-b border-gray-100 text-[#666] font-normal text-[13px] flex items-center">
-                              1234567890
+                              {tool.createdBy}
                             </div>
                             <div className="px-3 border-r border-b border-gray-100 text-[#666] font-normal text-[13px] flex items-center">
-                              Vishnu
+                              {tool.id}234567890
+                            </div>
+                            <div className="px-3 border-r border-b border-gray-100 text-[#666] font-normal text-[13px] flex items-center">
+                              {tool.updatedBy}
                             </div>
                             <div className="px-3 border-b border-gray-100 flex items-center justify-center">
                               <motion.button
@@ -645,6 +670,10 @@ const CreateAgentForm = ({ onBack, initialMode = 'create', initialData = null })
                                 whileHover={{ scale: 1.05 }}
                                 whileTap={{ scale: 0.95 }}
                                 transition={{ duration: 0.15 }}
+                                onClick={() => {
+                                  setToolData(tool);
+                                  setToolView({ type: 'view', data: tool });
+                                }}
                               >
                                 View
                               </motion.button>
@@ -669,77 +698,95 @@ const CreateAgentForm = ({ onBack, initialMode = 'create', initialData = null })
                   {/* Tool Form Header */}
                   <motion.div 
                     className="flex items-center gap-3 cursor-pointer mb-8 w-fit group"
-                    onClick={() => setShowToolForm(false)}
+                    onClick={() => setToolView({ type: 'list', data: null })}
                     whileHover={{ x: -2 }}
                     transition={{ duration: 0.15 }}
                   >
                     <div className="p-1.5 rounded-full group-hover:bg-gray-100 transition-colors duration-150">
                       <ArrowLeft size={18} className="text-gray-500" />
                     </div>
-                    <h3 className="text-lg font-bold text-gray-700">Create New Tool</h3>
+                    <h3 className="text-lg font-bold text-gray-700">
+                      {toolView.type === 'view' ? toolData.name : toolView.type === 'edit' ? 'Edit Tool' : 'Create New Tool'}
+                    </h3>
                   </motion.div>
 
                   <div className="grid grid-cols-3 gap-x-8 gap-y-6 text-[#1A1A1A]">
-                    <div>
-                      <label className="block text-sm font-semibold mb-1.5 text-gray-500">Tool Name</label>
-                      <input 
-                        type="text" 
-                        placeholder="Enter tool name" 
-                        className={inputCls} 
-                        value={toolData.name}
-                        onChange={(e) => setToolData({ ...toolData, name: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold mb-1.5 text-gray-500">Tool Config Name</label>
-                      <input 
-                        type="text" 
-                        placeholder="Enter configuration name" 
-                        className={inputCls} 
-                        value={toolData.configName}
-                        onChange={(e) => setToolData({ ...toolData, configName: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold mb-1.5 text-gray-500">Model Tool Name</label>
-                      <input 
-                        type="text" 
-                        placeholder="Enter model tool name" 
-                        className={inputCls} 
-                        value={toolData.modelName}
-                        onChange={(e) => setToolData({ ...toolData, modelName: e.target.value })}
-                      />
-                    </div>
+                    {toolView.type === 'view' ? (
+                      <>
+                        <ReadOnlyField label="Tool Name" value={toolData.name} />
+                        <ReadOnlyField label="Tool Config Name" value={toolData.configName} />
+                        <ReadOnlyField label="Model Tool Name" value={toolData.modelName} />
+                        <ReadOnlyField label="Tool Type" value={toolData.type.toUpperCase()} />
+                        <ReadOnlyField label="Status" value={toolData.status.toUpperCase()} />
+                        <div />
+                        <div className="col-span-3">
+                          <ReadOnlyField label="Description" value={toolData.description} isTextArea />
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div>
+                          <label className="block text-sm font-semibold mb-1.5 text-gray-500">Tool Name</label>
+                          <input 
+                            type="text" 
+                            placeholder="Enter tool name" 
+                            className={inputCls} 
+                            value={toolData.name}
+                            onChange={(e) => setToolData({ ...toolData, name: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-semibold mb-1.5 text-gray-500">Tool Config Name</label>
+                          <input 
+                            type="text" 
+                            placeholder="Enter configuration name" 
+                            className={inputCls} 
+                            value={toolData.configName}
+                            onChange={(e) => setToolData({ ...toolData, configName: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-semibold mb-1.5 text-gray-500">Model Tool Name</label>
+                          <input 
+                            type="text" 
+                            placeholder="Enter model tool name" 
+                            className={inputCls} 
+                            value={toolData.modelName}
+                            onChange={(e) => setToolData({ ...toolData, modelName: e.target.value })}
+                          />
+                        </div>
 
-                    <div className="col-span-1">
-                      <label className="block text-sm font-semibold mb-1.5 text-gray-500">Tool Type</label>
-                      <CustomSelect
-                        placeholder="Select tool type"
-                        options={[{ value: 'api', label: 'API' }, { value: 'code', label: 'Code' }]}
-                        value={toolData.type}
-                        onChange={(val) => setToolData({ ...toolData, type: val })}
-                      />
-                    </div>
-                    <div className="col-span-1">
-                      <label className="block text-sm font-semibold mb-1.5 text-gray-500">Status</label>
-                      <CustomSelect
-                        placeholder="Set status"
-                        options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]}
-                        value={toolData.status}
-                        onChange={(val) => setToolData({ ...toolData, status: val })}
-                      />
-                    </div>
+                        <div className="col-span-1">
+                          <label className="block text-sm font-semibold mb-1.5 text-gray-500">Tool Type</label>
+                          <CustomSelect
+                            placeholder="Select tool type"
+                            options={[{ value: 'api', label: 'API' }, { value: 'code', label: 'Code' }]}
+                            value={toolData.type}
+                            onChange={(val) => setToolData({ ...toolData, type: val })}
+                          />
+                        </div>
+                        <div className="col-span-1">
+                          <label className="block text-sm font-semibold mb-1.5 text-gray-500">Status</label>
+                          <CustomSelect
+                            placeholder="Set status"
+                            options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]}
+                            value={toolData.status}
+                            onChange={(val) => setToolData({ ...toolData, status: val })}
+                          />
+                        </div>
 
-                    <div className="col-span-3">
-                      <label className="block text-sm font-semibold mb-1.5 text-gray-500">Description</label>
-                      <textarea 
-                        placeholder="Add a description" 
-                        rows="5" 
-                        className={`${inputCls} resize-none`} 
-                        value={toolData.description}
-                        onChange={(e) => setToolData({ ...toolData, description: e.target.value })}
-                      />
-                    </div>
+                        <div className="col-span-3">
+                          <label className="block text-sm font-semibold mb-1.5 text-gray-500">Description</label>
+                          <textarea 
+                            placeholder="Add a description" 
+                            rows="5" 
+                            className={`${inputCls} resize-none`} 
+                            value={toolData.description}
+                            onChange={(e) => setToolData({ ...toolData, description: e.target.value })}
+                          />
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   {/* Tool Form Footer */}
@@ -748,28 +795,43 @@ const CreateAgentForm = ({ onBack, initialMode = 'create', initialData = null })
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       className="px-8 h-9 rounded-md border border-gray-300 text-[#1A1A1A] font-semibold text-[13px] hover:bg-gray-50 transition-colors bg-white shadow-sm"
-                      onClick={() => setShowToolForm(false)}
+                      onClick={() => setToolView({ type: 'list', data: null })}
                     >
-                      Cancel
+                      {toolView.type === 'edit' ? 'Cancel' : 'Back'}
                     </motion.button>
-                    <div className="flex gap-4">
+                    
+                    {toolView.type === 'view' ? (
                       <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
-                        onClick={() => showToast('Tool configuration saved')}
-                        className="px-8 h-9 rounded-md border border-[#366358] text-[#366358] font-semibold text-[13px] hover:bg-primary-50 transition-colors bg-white shadow-sm"
-                      >
-                        Save
-                      </motion.button>
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => showToast('Tool created successfully')}
+                        onClick={() => setToolView({ type: 'edit', data: toolData })}
                         className="px-8 h-9 rounded-md bg-[#366358] hover:bg-[#2d5249] text-white font-semibold text-[13px] shadow-sm transition-colors"
                       >
-                        Create Tool
+                        Edit
                       </motion.button>
-                    </div>
+                    ) : (
+                      <div className="flex gap-4">
+                        <motion.button
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => {
+                            showToast('Tool configuration saved');
+                            if (toolView.type === 'edit') setToolView({ type: 'view', data: toolData });
+                          }}
+                          className="px-8 h-9 rounded-md border border-[#366358] text-[#366358] font-semibold text-[13px] hover:bg-primary-50 transition-colors bg-white shadow-sm"
+                        >
+                          Save
+                        </motion.button>
+                        <motion.button
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => showToast(toolView.type === 'edit' ? 'Tool updated successfully' : 'Tool created successfully')}
+                          className="px-8 h-9 rounded-md bg-[#366358] hover:bg-[#2d5249] text-white font-semibold text-[13px] shadow-sm transition-colors"
+                        >
+                          {toolView.type === 'edit' ? 'Save Changes' : 'Create Tool'}
+                        </motion.button>
+                      </div>
+                    )}
                   </div>
                 </motion.div>
               )}

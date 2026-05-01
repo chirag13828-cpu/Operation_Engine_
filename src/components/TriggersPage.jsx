@@ -108,26 +108,69 @@ const TriggersSidebar = ({ activeAgent, onSelectAgent }) => {
 const TriggersPage = () => {
   const [activeAgent, setActiveAgent] = useState('Agent_Name_1');
 
-  // AI Agent Checkboxes
+  // Trigger States
   const [aiInbound, setAiInbound] = useState(false);
   const [aiTime, setAiTime] = useState(false);
+  const [timeStatus, setTimeStatus] = useState('');
+  
   const [aiDisposition, setAiDisposition] = useState(false);
-  const [aiVariable, setAiVariable] = useState(true); // Example is expanded
+  const [prevDisp, setPrevDisp] = useState('');
+  const [currDisp, setCurrDisp] = useState('');
 
-  // Variable rows state
+  const [aiVariable, setAiVariable] = useState(true);
   const [variables, setVariables] = useState([{ stage: '', agent: '', variable: '' }, { stage: '', agent: '', variable: '' }]);
+
+  const [hitlUrgent, setHitlUrgent] = useState(false);
+  const [hitlTat, setHitlTat] = useState(false);
+  const [hitlAging, setHitlAging] = useState(false);
+  const [agingMins, setAgingMins] = useState('');
+  const [hitlHumanHandled, setHitlHumanHandled] = useState(false);
+  const [hitlDisposition, setHitlDisposition] = useState(false);
+  const [hitlDispVal, setHitlDispVal] = useState('');
+
+  // Values representing the "default/unchanged" state
+  const initialValues = {
+    aiInbound: false,
+    aiTime: false,
+    timeStatus: '',
+    aiDisposition: false,
+    prevDisp: '',
+    currDisp: '',
+    aiVariable: true,
+    variables: JSON.stringify([{ stage: '', agent: '', variable: '' }, { stage: '', agent: '', variable: '' }]),
+    hitlUrgent: false,
+    hitlTat: false,
+    hitlAging: false,
+    agingMins: '',
+    hitlHumanHandled: false,
+    hitlDisposition: false,
+    hitlDispVal: '',
+  };
+
+  const currentValues = {
+    aiInbound,
+    aiTime,
+    timeStatus,
+    aiDisposition,
+    prevDisp,
+    currDisp,
+    aiVariable,
+    variables: JSON.stringify(variables),
+    hitlUrgent,
+    hitlTat,
+    hitlAging,
+    agingMins,
+    hitlHumanHandled,
+    hitlDisposition,
+    hitlDispVal,
+  };
+
+  const isChanged = Object.keys(initialValues).some(key => initialValues[key] !== currentValues[key]);
 
   const updateVariable = (idx, field, val) =>
     setVariables(prev => prev.map((v, i) => i === idx ? { ...v, [field]: val } : v));
   const addVariable = () => setVariables(prev => [...prev, { stage: '', agent: '', variable: '' }]);
   const removeVariable = (idx) => setVariables(prev => prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev);
-
-  // HITL Checkboxes
-  const [hitlUrgent, setHitlUrgent] = useState(false);
-  const [hitlTat, setHitlTat] = useState(false);
-  const [hitlAging, setHitlAging] = useState(false);
-  const [hitlHumanHandled, setHitlHumanHandled] = useState(false);
-  const [hitlDisposition, setHitlDisposition] = useState(false);
 
   return (
     <div className="flex flex-col h-[calc(100vh-120px)] bg-gray-50 overflow-hidden">
@@ -164,16 +207,22 @@ const TriggersPage = () => {
               <CheckboxRow checked={aiTime} onChange={setAiTime} label="Time based triggers">
                 <div className="flex items-center gap-3 text-sm text-gray-500">
                   <span>status is</span>
-                  <CustomSelect value="" onChange={() => {}} placeholder="Choose status" className="w-48" />
+                  <CustomSelect 
+                    value={timeStatus} 
+                    onChange={setTimeStatus} 
+                    placeholder="Choose type" 
+                    options={['follow up without connection', 'follow up for information', 'TAT at POC level 1', 'TAT at POC level 2']} 
+                    className="w-64" 
+                  />
                 </div>
               </CheckboxRow>
 
               <CheckboxRow checked={aiDisposition} onChange={setAiDisposition} label="Disposition based triggers">
                 <div className="flex items-center gap-2 text-sm text-gray-500 flex-wrap">
                   <span>With the previous disposition as</span>
-                  <CustomSelect value="" onChange={() => {}} placeholder="Choose disposition" className="w-[180px]" />
+                  <CustomSelect value={prevDisp} onChange={setPrevDisp} placeholder="Choose disposition" options={['Resolved', 'Pending', 'Escalated']} className="w-[180px]" />
                   <span>and the current disposition is</span>
-                  <CustomSelect value="" onChange={() => {}} placeholder="Choose disposition" className="w-[180px]" />
+                  <CustomSelect value={currDisp} onChange={setCurrDisp} placeholder="Choose disposition" options={['Resolved', 'Pending', 'Escalated']} className="w-[180px]" />
                 </div>
               </CheckboxRow>
 
@@ -191,11 +240,11 @@ const TriggersPage = () => {
                       >
                         {idx > 0 && <span className="bg-primary-800 text-white font-bold text-[11px] px-2 py-1 rounded">AND</span>}
                         <span>having</span>
-                        <CustomSelect value={v.stage} onChange={val => updateVariable(idx, 'stage', val)} placeholder="Choose stage" className="w-36" />
+                        <CustomSelect value={v.stage} onChange={val => updateVariable(idx, 'stage', val)} placeholder="Choose stage" options={['Stage 1', 'Stage 2']} className="w-36" />
                         <span>stage,</span>
-                        <CustomSelect value={v.agent} onChange={val => updateVariable(idx, 'agent', val)} placeholder="Choose agent" className="w-36" />
+                        <CustomSelect value={v.agent} onChange={val => updateVariable(idx, 'agent', val)} placeholder="Choose agent" options={['Agent 1', 'Agent 2']} className="w-36" />
                         <span>agent and</span>
-                        <CustomSelect value={v.variable} onChange={val => updateVariable(idx, 'variable', val)} placeholder="Choose variable" className="w-[140px]" />
+                        <CustomSelect value={v.variable} onChange={val => updateVariable(idx, 'variable', val)} placeholder="Choose variable" options={['Var A', 'Var B']} className="w-[140px]" />
                         
                         <div className="flex gap-1.5 ml-1">
                           <motion.button onClick={() => removeVariable(idx)} whileHover={{ scale: 1.05 }} className="w-7 h-7 flex items-center justify-center rounded border border-red-200 text-red-500 hover:bg-red-50">
@@ -224,7 +273,12 @@ const TriggersPage = () => {
                <CheckboxRow checked={hitlAging} onChange={setHitlAging} label={
                  <div className="flex items-center gap-2 font-normal">
                    Ticket aging at the current stage crosses 
-                   <input type="text" className="w-16 px-2 py-1 rounded border border-gray-200 focus:outline-none focus:border-primary-500 text-center" /> 
+                   <input 
+                    type="text" 
+                    value={agingMins}
+                    onChange={(e) => setAgingMins(e.target.value)}
+                    className="w-16 px-2 py-1 rounded border border-gray-200 focus:outline-none focus:border-primary-500 text-center" 
+                  /> 
                    minutes
                  </div>
                } />
@@ -232,7 +286,7 @@ const TriggersPage = () => {
                <CheckboxRow checked={hitlDisposition} onChange={setHitlDisposition} isLast label={
                  <div className="flex items-center gap-2 font-normal">
                    Ticket disposition is:
-                   <CustomSelect value="" onChange={() => {}} placeholder="Choose disposition" className="w-48 ml-2" />
+                   <CustomSelect value={hitlDispVal} onChange={setHitlDispVal} placeholder="Choose disposition" options={['Critical', 'Spam', 'Feedback']} className="w-48 ml-2" />
                  </div>
                } />
              </div>
@@ -244,14 +298,20 @@ const TriggersPage = () => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 className="px-8 py-2.5 rounded-lg border border-gray-300 text-gray-600 font-semibold text-sm hover:bg-gray-50 transition-colors"
+                onClick={() => {}}
               >
                 Cancel
               </motion.button>
               
               <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="px-8 py-2.5 rounded-lg bg-primary-700 hover:bg-primary-800 text-white font-semibold text-sm shadow-sm transition-colors"
+                disabled={!isChanged}
+                whileHover={isChanged ? { scale: 1.02 } : {}}
+                whileTap={isChanged ? { scale: 0.98 } : {}}
+                className={`px-8 py-2.5 rounded-lg font-semibold text-sm shadow-sm transition-all duration-200 ${
+                  isChanged 
+                    ? 'bg-primary-700 hover:bg-primary-800 text-white cursor-pointer' 
+                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                }`}
               >
                 Set Triggers
               </motion.button>

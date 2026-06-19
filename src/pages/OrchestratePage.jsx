@@ -19,94 +19,102 @@ const OrchestratePage = () => {
   const [stagesInList, setStagesInList] = useState(INITIAL_STAGES);
   const [stagesOnCanvas, setStagesOnCanvas] = useState([]);
   const [draggingId, setDraggingId] = useState(null);
-  
-  // Pan and Zoom State
-  const [zoom, setZoom] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
-  
-  const canvasRef = useRef(null);
+  const [selectedStageId, setSelectedStageId] = useState(null);
 
-  // Global Key Handlers for Space-panning
+  const transformRef = useRef({ zoom: 1, x: 0, y: 0 });
+  const panLayerRef = useRef(null);
+  const rafRef = useRef(null);
+  const canvasRef = useRef(null);
+  const isPanningRef = useRef(false);
+
+  // Space key for panning
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.code === 'Space') {
+    const onKeyDown = (e) => {
+      if (e.code === 'Space' && !e.repeat && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
         setIsSpacePressed(true);
-        if (e.target === document.body) e.preventDefault();
+        e.preventDefault();
       }
     };
-    const handleKeyUp = (e) => {
+    const onKeyUp = (e) => {
       if (e.code === 'Space') setIsSpacePressed(false);
     };
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
     };
   }, []);
 
-  // Optimized Zoom/Pan (Figma-like) via native non-passive listener
+  // Wheel zoom/pan
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
-    const handleNativeWheel = (e) => {
-      // Don't intercept if scrolling inside a scrollable container (like the sidebar StageList)
-      if (e.target.closest('.custom-scrollbar') || e.target.closest('.overflow-y-auto')) return;
-      
+    const onWheel = (e) => {
+      if (e.target.closest('.ui-panel')) return;
       e.preventDefault();
-
-      if (e.ctrlKey) {
-        // Zoom (Handles Ctrl+Scroll and Touchpad Pinch)
+      const { zoom, x, y } = transformRef.current;
+      if (e.ctrlKey || e.metaKey) {
         const rect = canvas.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
-        const delta = -e.deltaY;
-        const factor = Math.pow(1.1, delta / 100);
-
-        setZoom(prevZoom => {
-          const nextZoom = Math.min(Math.max(prevZoom * factor, 0.1), 5);
-          const zoomRatio = nextZoom / prevZoom;
-
-          setOffset(prevOffset => ({
-            x: mouseX - (mouseX - prevOffset.x) * zoomRatio,
-            y: mouseY - (mouseY - prevOffset.y) * zoomRatio
-          }));
-          return nextZoom;
-        });
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const factor = Math.pow(1.1, -e.deltaY / 100);
+        const nextZoom = Math.min(Math.max(zoom * factor, 0.05), 4);
+        const ratio = nextZoom / zoom;
+        transformRef.current = { zoom: nextZoom, x: mx - (mx - x) * ratio, y: my - (my - y) * ratio };
       } else {
-        // Pan (Handles Touchpad Scroll/Two-finger swipe)
-        setOffset(prev => ({
-          x: prev.x - e.deltaX,
-          y: prev.y - e.deltaY
-        }));
+        const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+        const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+        transformRef.current = { zoom, x: x - dx, y: y - dy };
       }
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = requestAnimationFrame(() => {
+        if (panLayerRef.current) {
+          const { zoom: z, x: px, y: py } = transformRef.current;
+          panLayerRef.current.style.transform = `translate3d(${px}px, ${py}px, 0) scale(${z})`;
+        }
+      });
     };
-
-    canvas.addEventListener('wheel', handleNativeWheel, { passive: false });
-    return () => canvas.removeEventListener('wheel', handleNativeWheel);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
   }, []);
 
-  const handleMouseDown = (e) => {
+  // Canvas pointer events for panning (only on bare canvas, not on nodes or UI)
+  const onCanvasPointerDown = (e) => {
+    // Only pan if clicking directly on the canvas or panLayer background (not on a node or ui-panel)
+    if (e.target.closest('.canvas-node') || e.target.closest('.ui-panel')) return;
+
     if (e.button === 1 || (e.button === 0 && (e.altKey || isSpacePressed))) {
+      isPanningRef.current = true;
       setIsPanning(true);
-      e.preventDefault();
+      canvasRef.current.setPointerCapture(e.pointerId);
+    } else if (e.button === 0) {
+      // Click on empty canvas = deselect
+      setSelectedStageId(null);
     }
   };
 
-  const handleMouseMove = (e) => {
-    if (isPanning) {
-      setOffset(prev => ({
-        x: prev.x + e.movementX,
-        y: prev.y + e.movementY
-      }));
-    }
+  const onCanvasPointerMove = (e) => {
+    if (!isPanningRef.current) return;
+    const { zoom, x, y } = transformRef.current;
+    transformRef.current = { zoom, x: x + e.movementX, y: y + e.movementY };
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      if (panLayerRef.current) {
+        const { zoom: z, x: px, y: py } = transformRef.current;
+        panLayerRef.current.style.transform = `translate3d(${px}px, ${py}px, 0) scale(${z})`;
+      }
+    });
   };
 
-  const handleMouseUp = () => {
-    setIsPanning(false);
+  const onCanvasPointerUp = (e) => {
+    if (isPanningRef.current) {
+      isPanningRef.current = false;
+      setIsPanning(false);
+      try { canvasRef.current.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
   };
 
   const handleDragStart = (stage) => {
@@ -115,111 +123,133 @@ const OrchestratePage = () => {
 
   const handleDragEnd = (e, info, stage) => {
     setDraggingId(null);
-    
-    if (canvasRef.current && stage) {
-      const rect = canvasRef.current.getBoundingClientRect();
-      const x = info.point.x;
-      const y = info.point.y;
-
-      if (x > rect.left && x < rect.right && y > rect.top && y < rect.bottom) {
-        // Precise drop point calculation (centering the 200x200 node)
-        const relativeX = (x - rect.left - offset.x) / zoom;
-        const relativeY = (y - rect.top - offset.y) / zoom;
-
-        setStagesOnCanvas(prev => [...prev, { 
-          ...stage, 
-          status: 'Offline',
-          color: '#FF4D4D',
-          x: relativeX - 100, 
-          y: relativeY - 100 
-        }]);
-        setStagesInList(prev => prev.filter(s => s.id !== stage.id));
-      }
+    if (!canvasRef.current || !stage) return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const px = info.point.x;
+    const py = info.point.y;
+    if (px > rect.left && px < rect.right && py > rect.top && py < rect.bottom) {
+      const { zoom, x: panX, y: panY } = transformRef.current;
+      const relX = (px - rect.left - panX) / zoom;
+      const relY = (py - rect.top - panY) / zoom;
+      setStagesOnCanvas(prev => [...prev, {
+        ...stage,
+        status: 'Offline',
+        color: '#FF4D4D',
+        x: relX - 110,
+        y: relY - 110,
+      }]);
+      setStagesInList(prev => prev.filter(s => s.id !== stage.id));
     }
   };
 
-  const updateNodePosition = (id, info) => {
-    setStagesOnCanvas(prev => prev.map(node => 
-      node.id === id ? { ...node, x: node.x + info.offset.x / zoom, y: node.y + info.offset.y / zoom } : node
-    ));
-  };
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.1 } },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, x: -30 },
-    visible: { opacity: 1, x: 0, transition: { type: 'spring', stiffness: 100, damping: 20 } },
+  const updateNodePosition = (id, deltaX, deltaY) => {
+    const { zoom } = transformRef.current;
+    setStagesOnCanvas(prev =>
+      prev.map(n => n.id === id ? { ...n, x: n.x + deltaX / zoom, y: n.y + deltaY / zoom } : n)
+    );
   };
 
   return (
-    <div 
-      className="flex h-screen bg-[#FBFAF9] overflow-hidden select-none" 
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-    >
+    <div style={{ display: 'flex', height: '100vh', background: '#FBFAF9', overflow: 'hidden', userSelect: 'none' }}>
       <Sidebar />
-      
-      <main 
-        className={`flex-1 relative overflow-hidden flex ${isPanning || isSpacePressed ? 'cursor-grabbing' : 'cursor-default'}`} 
+
+      {/* Main canvas area */}
+      <main
         ref={canvasRef}
+        style={{
+          flex: 1,
+          position: 'relative',
+          overflow: 'hidden',
+          cursor: isPanning ? 'grabbing' : isSpacePressed ? 'grab' : 'default',
+        }}
+        onPointerDown={onCanvasPointerDown}
+        onPointerMove={onCanvasPointerMove}
+        onPointerUp={onCanvasPointerUp}
+        onPointerCancel={onCanvasPointerUp}
       >
-        {/* Clean Background (No dots) */}
-        <div className="absolute inset-0 bg-[#FBFAF9] pointer-events-none" />
+        {/* Background */}
+        <div style={{ position: 'absolute', inset: 0, background: '#FBFAF9', pointerEvents: 'none' }} />
 
-        {/* Zoomable & Pannable Node Layer */}
-        <motion.div 
-          className="absolute inset-0 origin-top-left pointer-events-none"
-          animate={{ x: offset.x, y: offset.y, scale: zoom }}
-          transition={{ type: 'spring', stiffness: 400, damping: 40 }}
+        {/* Pan/zoom layer — nodes live here */}
+        <div
+          ref={panLayerRef}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            transformOrigin: 'top left',
+            transform: 'translate3d(0px, 0px, 0) scale(1)',
+          }}
         >
-          {/* Dropped Nodes */}
           {stagesOnCanvas.map((node) => (
-            <div key={node.id} className="pointer-events-auto">
-              <CanvasNode 
-                {...node}
-                onDrag={(id, info) => updateNodePosition(id, info)}
-              />
-            </div>
+            <CanvasNode
+              key={node.id}
+              {...node}
+              isSelected={selectedStageId === node.id}
+              onSelect={setSelectedStageId}
+              onDrag={updateNodePosition}
+            />
           ))}
-        </motion.div>
+        </div>
 
-        {/* UI Overlay */}
-        <motion.div 
-          initial="hidden"
-          animate="visible"
-          variants={containerVariants}
-          onWheel={(e) => e.stopPropagation()}
-          className={`relative p-6 flex flex-col h-full pointer-events-none w-full ${draggingId ? 'z-[2000]' : 'z-30'}`}
+        {/* UI panels — positioned absolutely on the left, NOT full-width overlays */}
+        <div
+          className="ui-panel"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            padding: 24,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 0,
+            zIndex: 30,
+            pointerEvents: 'none', // panel container passes through
+          }}
         >
-          <motion.div variants={itemVariants} className="pointer-events-auto">
-            <div className="bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.08)] border border-gray-100 p-8 w-[360px] h-[132px] flex flex-col justify-center">
-              <button 
+          {/* Header card */}
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ type: 'spring', stiffness: 100, damping: 20 }}
+            style={{ pointerEvents: 'auto' }}
+          >
+            <div style={{
+              background: '#fff',
+              borderRadius: 16,
+              boxShadow: '0 12px 40px rgba(0,0,0,0.08)',
+              border: '1px solid #F1F5F9',
+              padding: '32px',
+              width: 360,
+              marginBottom: 16,
+            }}>
+              <button
                 onClick={() => navigate(-1)}
-                className="flex items-center gap-2 text-gray-900 hover:text-gray-600 transition-colors mb-1 -ml-1"
+                style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
               >
                 <ChevronLeft size={32} strokeWidth={2.5} />
-                <h1 className="text-[32px] font-bold tracking-tight text-[#366358]">Orchestrate</h1>
+                <h1 style={{ fontSize: 32, fontWeight: 700, color: '#366358', margin: 0 }}>Orchestrate</h1>
               </button>
-              <p className="text-[#94A3B8] text-[14px] leading-snug ml-1">
+              <p style={{ color: '#94A3B8', fontSize: 14, margin: 0, marginLeft: 4 }}>
                 Drag and drop states to create your own custom user journeys
               </p>
             </div>
           </motion.div>
 
-          <motion.div variants={itemVariants} className="pointer-events-auto">
-            <StageList 
+          {/* Stage list card */}
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.1 }}
+            style={{ pointerEvents: 'auto' }}
+          >
+            <StageList
               stages={stagesInList}
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
               draggingId={draggingId}
             />
           </motion.div>
-        </motion.div>
+        </div>
       </main>
     </div>
   );
